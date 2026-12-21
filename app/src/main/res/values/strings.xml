@@ -1,0 +1,44 @@
+<resources>
+    <string name="app_name">PenGuru</string>
+    <string name="app_tagline">Buku Nilai Digital Guru — Cepat, Rapi, Fleksibel</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Selamat Datang di PenGuru</string>
+    <string name="auth_subtitle">Kelola data siswa, Tugas, UH, UTS, dan UAS dengan format skala 1–5, checklist Ya/Tidak, hingga rentang 0–100. Tersimpan aman di cloud.</string>
+    <string name="auth_sign_in_google">Masuk dengan Google</string>
+    <string name="auth_sign_out">Keluar</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_attendance">Absensi</string>
+    <string name="nav_journal">Jurnal</string>
+    <string name="nav_assessments">Penilaian</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="nav_recap">Rekap</string>
+    <string name="nav_students">Murid</string>
+
+    <!-- Actions -->
+    <string name="action_manual">Manual</string>
+    <string name="action_paste">Copas</string>
+    <string name="action_upload">Upload File</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_edit">Ubah</string>
+    <string name="action_export_csv">Bagikan CSV</string>
+    <string name="action_copy_csv">Salin Tabel</string>
+    <string name="action_add_student">Tambah Siswa</string>
+    <string name="action_add_assessment">Buat Penilaian</string>
+    <string name="action_create_starter">Buat Paket Standar</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_hero_gradebook">Ilustrasi buku nilai digital</string>
+    <string name="cd_empty_roster">Ilustrasi daftar siswa kosong</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_sign_out">Keluar dari akun</string>
+    <string name="cd_delete_item">Hapus item</string>
+    <string name="cd_edit_item">Ubah item</string>
+    <string name="cd_settings">Pengaturan bobot nilai</string>
+    <string name="cd_switch_to_light_mode">Ganti ke mode terang</string>
+    <string name="cd_switch_to_dark_mode">Ganti ke mode gelap</string>
+</resources>

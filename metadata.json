@@ -1,0 +1,6 @@
+{
+  "name": "PenGuru",
+  "description": "Aplikasi PenGuru untuk penilaian siswa, absensi, jurnal mengajar, dan jadwal guru dengan input manual, salin-tempel, unggah CSV, serta rekap nilai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,672 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Data siswa milik guru yang terautentikasi.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik data siswa."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama lengkap siswa (1-100 karakter)."
+        },
+        "nis": {
+          "type": "string",
+          "description": "Nomor Induk Siswa atau nomor absen (0-40 karakter)."
+        },
+        "className": {
+          "type": "string",
+          "description": "Nama kelas siswa (1-50 karakter)."
+        },
+        "orderIndex": {
+          "type": "integer",
+          "description": "Urutan absen siswa dalam daftar."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan data (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "nis",
+        "className",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Assessment": {
+      "title": "Assessment",
+      "description": "Item penilaian (Tugas 1, UH 1, UTS, UAS, dst.) beserta format skala penilaiannya.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik penilaian."
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul penilaian, misal Tugas 1, UH 2, UTS, UAS (1-80 karakter)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Keterangan atau topik materi penilaian, misal Hakikat Fisika, Bab 1 Hakikat Fisika (0-150 karakter)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["TUGAS", "UH", "UTS", "UAS", "LAINNYA"],
+          "description": "Kategori penilaian."
+        },
+        "scaleType": {
+          "type": "string",
+          "enum": ["SCALE_100", "SCALE_1_5", "CHECKLIST_YES_NO", "CHECKLIST_CRITERIA", "GRADE_LETTER"],
+          "description": "Format skala penilaian yang dikonversi ke rentang 0-100."
+        },
+        "criteriaLabels": {
+          "type": "array",
+          "description": "Daftar label indikator checklist (maksimal 10 item) untuk format CHECKLIST_CRITERIA."
+        },
+        "weight": {
+          "type": "number",
+          "description": "Bobot penilaian (0-100)."
+        },
+        "kkm": {
+          "type": "number",
+          "description": "Kriteria Ketuntasan Minimal pada rentang 0-100."
+        },
+        "className": {
+          "type": "string",
+          "description": "Nama kelas target penilaian (kosong berarti semua kelas)."
+        },
+        "orderIndex": {
+          "type": "integer",
+          "description": "Urutan tampilan penilaian."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "scaleType",
+        "criteriaLabels",
+        "weight",
+        "kkm",
+        "className",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GradeRecord": {
+      "title": "GradeRecord",
+      "description": "Catatan nilai seorang siswa untuk satu item penilaian tertentu.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik catatan nilai."
+        },
+        "assessmentId": {
+          "type": "string",
+          "description": "ID dokumen penilaian terkait."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "ID dokumen siswa terkait."
+        },
+        "rawValue": {
+          "type": "string",
+          "description": "Nilai asli sesuai format (misal 85, 4, YA, 1,1,0,1, A)."
+        },
+        "normalizedScore": {
+          "type": "number",
+          "description": "Nilai hasil konversi pada rentang 0 sampai 100."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan guru opsional untuk nilai siswa (0-200 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "assessmentId",
+        "studentId",
+        "rawValue",
+        "normalizedScore",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherJournal": {
+      "title": "TeacherJournal",
+      "description": "Entri jurnal mengajar guru harian berisi hari/tanggal, kelas, jam ke-, materi, kegiatan, catatan, serta lampiran foto.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik jurnal."
+        },
+        "dateMillis": {
+          "type": "integer",
+          "description": "Epoch milidetik tanggal jurnal mengajar."
+        },
+        "className": {
+          "type": "string",
+          "description": "Nama kelas yang diajar (1-50 karakter)."
+        },
+        "lessonHour": {
+          "type": "string",
+          "description": "Jam pelajaran ke-, misal 1-2 atau 3-4 (1-30 karakter)."
+        },
+        "material": {
+          "type": "string",
+          "description": "Pokok materi pembelajaran (1-200 karakter)."
+        },
+        "activity": {
+          "type": "string",
+          "description": "Uraian kegiatan pembelajaran (0-1500 karakter)."
+        },
+        "activityPhotos": {
+          "type": "array",
+          "description": "Maksimal 2 foto terkompresi Base64 JPEG untuk dokumentasi kegiatan."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan atau refleksi guru (0-1500 karakter)."
+        },
+        "notesPhotos": {
+          "type": "array",
+          "description": "Maksimal 2 foto terkompresi Base64 JPEG untuk dokumentasi catatan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dateMillis",
+        "className",
+        "lessonHour",
+        "material",
+        "activity",
+        "activityPhotos",
+        "notes",
+        "notesPhotos",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Catatan absensi harian seorang siswa (Hadir, Alpha, Izin, Sakit, Terlambat) beserta catatan guru.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik data absensi."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Tanggal absensi berformat YYYY-MM-DD untuk sinkronisasi dengan Jurnal Guru."
+        },
+        "dateMillis": {
+          "type": "integer",
+          "description": "Epoch milidetik tanggal absensi."
+        },
+        "className": {
+          "type": "string",
+          "description": "Nama kelas siswa (1-50 karakter)."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "ID dokumen siswa terkait."
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nama siswa pada saat absensi dicatat (1-100 karakter)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["HADIR", "ALPHA", "IZIN", "SAKIT", "TERLAMBAT"],
+          "description": "Status kehadiran siswa."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan absensi siswa (0-200 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "dateMillis",
+        "className",
+        "studentId",
+        "studentName",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeachingSchedule": {
+      "title": "TeachingSchedule",
+      "description": "Jadwal mengajar mingguan guru (hari, kelas, jam ke-, waktu pengingat jurnal) untuk pengingat pengisian jurnal.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik jadwal."
+        },
+        "dayOfWeek": {
+          "type": "integer",
+          "description": "Hari dalam seminggu (1=Senin sampai 7=Minggu)."
+        },
+        "className": {
+          "type": "string",
+          "description": "Nama kelas yang diajar (1-50 karakter)."
+        },
+        "lessonHour": {
+          "type": "string",
+          "description": "Jam pelajaran ke-, misal 1-2 atau 3 (1-30 karakter)."
+        },
+        "startPeriod": {
+          "type": "integer",
+          "description": "Jam pelajaran awal (0 sampai 11)."
+        },
+        "endPeriod": {
+          "type": "integer",
+          "description": "Jam pelajaran akhir (0 sampai 11, minimal sama dengan startPeriod)."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Mata pelajaran opsional (0-80 karakter)."
+        },
+        "reminderHour": {
+          "type": "integer",
+          "description": "Jam pengingat notifikasi (0-23)."
+        },
+        "reminderMinute": {
+          "type": "integer",
+          "description": "Menit pengingat notifikasi (0-59)."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Apakah notifikasi pengingat aktif untuk jadwal ini."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan ruangan atau keterangan jadwal (0-200 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dayOfWeek",
+        "className",
+        "lessonHour",
+        "subject",
+        "reminderHour",
+        "reminderMinute",
+        "reminderEnabled",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BellScheduleSettings": {
+      "title": "BellScheduleSettings",
+      "description": "Pengaturan waktu jam pelajaran (jam ke-0 dan jam ke-1 sampai maksimal jam ke-11) beserta 2 waktu istirahat.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik pengaturan jam pelajaran."
+        },
+        "maxPeriods": {
+          "type": "integer",
+          "description": "Jumlah jam pelajaran utama aktif per hari (1 sampai 11)."
+        },
+        "periodSlots": {
+          "type": "array",
+          "description": "Daftar pengaturan jam pelajaran berformat 'nomor|HH:mm|HH:mm' (jam ke-0 opsional dan jam ke-1 s.d. 11, maks 12 item)."
+        },
+        "breakSlots": {
+          "type": "array",
+          "description": "Daftar pengaturan 2 waktu istirahat berformat 'label|setelahJamKe|HH:mm|HH:mm'."
+        },
+        "dayOverrides": {
+          "type": "array",
+          "description": "Daftar pengaturan jam khusus per hari (maks 7 hari, misal Senin apel atau Jumat sampai jam ke-9 & istirahat sholat Jumat) berformat 'dayOfWeek;maxPeriods;includeZero;periodsCsv;breaksCsv'."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "maxPeriods",
+        "periodSlots",
+        "breakSlots",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GeneralSettings": {
+      "title": "GeneralSettings",
+      "description": "Identitas umum madrasah/sekolah, kepala madrasah, guru pengampu, mata pelajaran, dan kelas yang diampu.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik pengaturan umum."
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Nama madrasah atau sekolah (0-120 karakter)."
+        },
+        "schoolIdentifier": {
+          "type": "string",
+          "description": "NPSN atau NSM madrasah (0-40 karakter)."
+        },
+        "schoolAddress": {
+          "type": "string",
+          "description": "Alamat lengkap madrasah (0-250 karakter)."
+        },
+        "logoBase64": {
+          "type": "string",
+          "description": "Logo madrasah terkompresi Base64 (maks 150000 karakter)."
+        },
+        "principalName": {
+          "type": "string",
+          "description": "Nama lengkap Kepala Madrasah (0-100 karakter)."
+        },
+        "principalNip": {
+          "type": "string",
+          "description": "NIP Kepala Madrasah (0-40 karakter)."
+        },
+        "teacherName": {
+          "type": "string",
+          "description": "Nama lengkap guru pengampu (0-100 karakter)."
+        },
+        "teacherNip": {
+          "type": "string",
+          "description": "NIP guru pengampu (0-40 karakter)."
+        },
+        "subjectTaught": {
+          "type": "string",
+          "description": "Mata pelajaran yang diampu guru (0-100 karakter)."
+        },
+        "classesTaught": {
+          "type": "string",
+          "description": "Ringkasan daftar kelas yang diampu (0-150 karakter)."
+        },
+        "subjectAssignments": {
+          "type": "array",
+          "description": "Daftar pemetaan mata pelajaran ke kelas yang diampu (maks 15 item), masing-masing berformat 'namaMapel|kelas1;kelas2'."
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Tahun ajaran aktif, misal '2025/2026' (0-25 karakter)."
+        },
+        "semester": {
+          "type": "string",
+          "description": "Semester aktif, misal 'Ganjil' atau 'Genap' (0-25 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "schoolName",
+        "schoolIdentifier",
+        "schoolAddress",
+        "logoBase64",
+        "principalName",
+        "principalNip",
+        "teacherName",
+        "teacherNip",
+        "subjectTaught",
+        "classesTaught",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HolidaySettings": {
+      "title": "HolidaySettings",
+      "description": "Pengaturan hari libur pekan (mis. Sabtu/Minggu) serta daftar libur tanggal merah, libur semester, dan kegiatan tertentu.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik pengaturan hari libur."
+        },
+        "weeklyOffDays": {
+          "type": "array",
+          "description": "Daftar hari libur pekan menggunakan nomor hari ISO (1=Senin s.d. 7=Minggu, maks 7 item)."
+        },
+        "entries": {
+          "type": "array",
+          "description": "Daftar hari libur atau kegiatan tertentu (maks 100 item) berformat 'id|yyyy-MM-dd|yyyy-MM-dd|KATEGORI|judul|catatan'."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "weeklyOffDays",
+        "entries",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherAlarm": {
+      "title": "TeacherAlarm",
+      "description": "Alarm berulang ala alarm HP dengan snooze 10 menit dan pilihan nada dering untuk pengingat berangkat sekolah, absensi masuk/pulang Pusaka, dll.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID guru pemilik alarm."
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul alarm (1-80 karakter), misal 'Absensi Masuk Pusaka'."
+        },
+        "category": {
+          "type": "string",
+          "description": "Kategori alarm: BERANGKAT, ABSEN_MASUK, ABSEN_PULANG, atau LAINNYA."
+        },
+        "hour": {
+          "type": "integer",
+          "description": "Jam alarm (0-23)."
+        },
+        "minute": {
+          "type": "integer",
+          "description": "Menit alarm (0-59)."
+        },
+        "activeDays": {
+          "type": "array",
+          "description": "Daftar hari aktif ISO (1=Senin s.d. 7=Minggu, maks 7 item)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Status aktif atau nonaktif alarm."
+        },
+        "snoozeMinutes": {
+          "type": "integer",
+          "description": "Interval snooze / pengulangan otomatis dalam menit (1-60, default 10)."
+        },
+        "soundUri": {
+          "type": "string",
+          "description": "URI nada dering alarm sistem yang dipilih pengguna (0-500 karakter, kosong = default alarm HP)."
+        },
+        "soundTitle": {
+          "type": "string",
+          "description": "Nama tampilan nada dering alarm (0-100 karakter)."
+        },
+        "skipHolidays": {
+          "type": "boolean",
+          "description": "Lewati alarm secara otomatis pada hari libur yang dikonfigurasi."
+        },
+        "vibrate": {
+          "type": "boolean",
+          "description": "Aktifkan getaran berulang saat alarm berbunyi."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan untuk alarm (0-150 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "hour",
+        "minute",
+        "activeDays",
+        "enabled",
+        "snoozeMinutes",
+        "soundUri",
+        "soundTitle",
+        "skipHolidays",
+        "vibrate",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Daftar siswa milik guru berdasarkan UID."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/Assessment" },
+      "description": "Daftar item penilaian (Tugas, UH, UTS, UAS, dll.) milik guru."
+    },
+    "/users/{userId}/grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/GradeRecord" },
+      "description": "Nilai siswa per penilaian dengan ID deterministik {assessmentId}_{studentId}."
+    },
+    "/users/{userId}/journals/{journalId}": {
+      "schema": { "$ref": "#/entities/TeacherJournal" },
+      "description": "Jurnal mengajar guru harian beserta lampiran foto kegiatan dan catatan."
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Absensi siswa harian dengan ID deterministik {dateKey}_{studentId}, tersinkron dengan Jurnal Guru."
+    },
+    "/users/{userId}/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/TeachingSchedule" },
+      "description": "Jadwal mengajar guru mingguan untuk pengingat pengisian jurnal."
+    },
+    "/users/{userId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/TeacherAlarm" },
+      "description": "Alarm pengingat berulang dengan snooze 10 menit dan pilihan nada alarm HP."
+    },
+    "/users/{userId}/settings/bell_schedule": {
+      "schema": { "$ref": "#/entities/BellScheduleSettings" },
+      "description": "Pengaturan jam pelajaran standar (jam ke-0 s.d. 11), 2 istirahat, serta penyesuaian khusus per hari."
+    },
+    "/users/{userId}/settings/general": {
+      "schema": { "$ref": "#/entities/GeneralSettings" },
+      "description": "Pengaturan umum madrasah (nama, NPSN/NSM, alamat, logo, kepala madrasah, guru, mata pelajaran, kelas)."
+    },
+    "/users/{userId}/settings/holidays": {
+      "schema": { "$ref": "#/entities/HolidaySettings" },
+      "description": "Pengaturan hari libur pekan, tanggal merah, libur semester, dan kegiatan tertentu."
+    }
+  }
+}

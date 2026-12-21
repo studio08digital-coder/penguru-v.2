@@ -1,0 +1,413 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Entity validation blueprints (called on both create and update)
+    function isValidStudent(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.nis is string && data.nis.size() <= 40 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 50 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAssessment(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 150)) &&
+             data.category is string && data.category in ['TUGAS', 'UH', 'UTS', 'UAS', 'LAINNYA'] &&
+             data.scaleType is string && data.scaleType in ['SCALE_100', 'SCALE_1_5', 'CHECKLIST_YES_NO', 'CHECKLIST_CRITERIA', 'GRADE_LETTER'] &&
+             data.criteriaLabels is list &&
+             data.criteriaLabels.size() <= 10 &&
+             (data.criteriaLabels.size() == 0 || data.criteriaLabels[0] is string) &&
+             data.weight is number && data.weight >= 0 && data.weight <= 100 &&
+             data.kkm is number && data.kkm >= 0 && data.kkm <= 100 &&
+             data.className is string && data.className.size() <= 50 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGrade(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.assessmentId is string && data.assessmentId.size() >= 1 && data.assessmentId.size() <= 64 &&
+             data.assessmentId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 64 &&
+             data.studentId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.rawValue is string && data.rawValue.size() <= 100 &&
+             data.normalizedScore is number && data.normalizedScore >= 0 && data.normalizedScore <= 100 &&
+             data.notes is string && data.notes.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPhotoList(listVal) {
+      return listVal is list &&
+             listVal.size() <= 2 &&
+             (listVal.size() < 1 || (listVal[0] is string && listVal[0].size() <= 150000)) &&
+             (listVal.size() < 2 || (listVal[1] is string && listVal[1].size() <= 150000));
+    }
+
+    function isValidJournal(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.dateMillis is int && data.dateMillis > 0 && data.dateMillis <= 4102444800000 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 50 &&
+             data.lessonHour is string && data.lessonHour.size() >= 1 && data.lessonHour.size() <= 30 &&
+             data.material is string && data.material.size() >= 1 && data.material.size() <= 200 &&
+             data.activity is string && data.activity.size() <= 1500 &&
+             isValidPhotoList(data.activityPhotos) &&
+             data.notes is string && data.notes.size() <= 1500 &&
+             isValidPhotoList(data.notesPhotos) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.dateKey is string && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.dateMillis is int && data.dateMillis > 0 && data.dateMillis <= 4102444800000 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 50 &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 64 &&
+             data.studentId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.status is string && data.status in ['HADIR', 'ALPHA', 'IZIN', 'SAKIT', 'TERLAMBAT'] &&
+              data.notes is string && data.notes.size() <= 200 &&
+              isValidTimestamp(data.createdAt) &&
+              isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSchedule(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.dayOfWeek is int && data.dayOfWeek >= 1 && data.dayOfWeek <= 7 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 50 &&
+             data.lessonHour is string && data.lessonHour.size() >= 1 && data.lessonHour.size() <= 30 &&
+             (!('startPeriod' in data) || (data.startPeriod is int && data.startPeriod >= 0 && data.startPeriod <= 11)) &&
+             (!('endPeriod' in data) || (data.endPeriod is int && data.endPeriod >= 0 && data.endPeriod <= 11 && (!('startPeriod' in data) || data.endPeriod >= data.startPeriod))) &&
+             data.subject is string && data.subject.size() <= 80 &&
+             data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+             data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59 &&
+             data.reminderEnabled is bool &&
+             data.notes is string && data.notes.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDayOverrides(listVal) {
+      return listVal is list &&
+             listVal.size() <= 7 &&
+             (listVal.size() < 1 || (listVal[0] is string && listVal[0].size() <= 1000)) &&
+             (listVal.size() < 2 || (listVal[1] is string && listVal[1].size() <= 1000)) &&
+             (listVal.size() < 3 || (listVal[2] is string && listVal[2].size() <= 1000)) &&
+             (listVal.size() < 4 || (listVal[3] is string && listVal[3].size() <= 1000)) &&
+             (listVal.size() < 5 || (listVal[4] is string && listVal[4].size() <= 1000)) &&
+             (listVal.size() < 6 || (listVal[5] is string && listVal[5].size() <= 1000)) &&
+             (listVal.size() < 7 || (listVal[6] is string && listVal[6].size() <= 1000));
+    }
+
+    function isValidBellSchedule(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.maxPeriods is int && data.maxPeriods >= 1 && data.maxPeriods <= 11 &&
+             data.periodSlots is list && data.periodSlots.size() >= 1 && data.periodSlots.size() <= 12 &&
+             data.periodSlots[0] is string && data.periodSlots[0].size() <= 40 &&
+             data.breakSlots is list && data.breakSlots.size() <= 5 &&
+             (data.breakSlots.size() == 0 || (data.breakSlots[0] is string && data.breakSlots[0].size() <= 80)) &&
+             (!('dayOverrides' in data) || isValidDayOverrides(data.dayOverrides)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSubjectAssignments(listVal) {
+      return listVal is list &&
+             listVal.size() <= 15 &&
+             (listVal.size() < 1 || (listVal[0] is string && listVal[0].size() <= 400)) &&
+             (listVal.size() < 2 || (listVal[1] is string && listVal[1].size() <= 400)) &&
+             (listVal.size() < 3 || (listVal[2] is string && listVal[2].size() <= 400)) &&
+             (listVal.size() < 4 || (listVal[3] is string && listVal[3].size() <= 400)) &&
+             (listVal.size() < 5 || (listVal[4] is string && listVal[4].size() <= 400)) &&
+             (listVal.size() < 6 || (listVal[5] is string && listVal[5].size() <= 400)) &&
+             (listVal.size() < 7 || (listVal[6] is string && listVal[6].size() <= 400)) &&
+             (listVal.size() < 8 || (listVal[7] is string && listVal[7].size() <= 400)) &&
+             (listVal.size() < 9 || (listVal[8] is string && listVal[8].size() <= 400)) &&
+             (listVal.size() < 10 || (listVal[9] is string && listVal[9].size() <= 400)) &&
+             (listVal.size() < 11 || (listVal[10] is string && listVal[10].size() <= 400)) &&
+             (listVal.size() < 12 || (listVal[11] is string && listVal[11].size() <= 400)) &&
+             (listVal.size() < 13 || (listVal[12] is string && listVal[12].size() <= 400)) &&
+             (listVal.size() < 14 || (listVal[13] is string && listVal[13].size() <= 400)) &&
+             (listVal.size() < 15 || (listVal[14] is string && listVal[14].size() <= 400));
+    }
+
+    function isValidGeneralSettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.schoolName is string && data.schoolName.size() <= 120 &&
+             data.schoolIdentifier is string && data.schoolIdentifier.size() <= 40 &&
+             data.schoolAddress is string && data.schoolAddress.size() <= 250 &&
+             data.logoBase64 is string && data.logoBase64.size() <= 150000 &&
+             data.principalName is string && data.principalName.size() <= 100 &&
+             data.principalNip is string && data.principalNip.size() <= 40 &&
+             data.teacherName is string && data.teacherName.size() <= 100 &&
+             data.teacherNip is string && data.teacherNip.size() <= 40 &&
+             data.subjectTaught is string && data.subjectTaught.size() <= 100 &&
+             data.classesTaught is string && data.classesTaught.size() <= 150 &&
+             (!('subjectAssignments' in data) || isValidSubjectAssignments(data.subjectAssignments)) &&
+             (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 25)) &&
+             (!('semester' in data) || (data.semester is string && data.semester.size() <= 25)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHolidayWeeklyOffDays(listVal) {
+      return listVal is list &&
+             listVal.size() <= 7 &&
+             (listVal.size() < 1 || (listVal[0] is int && listVal[0] >= 1 && listVal[0] <= 7)) &&
+             (listVal.size() < 2 || (listVal[1] is int && listVal[1] >= 1 && listVal[1] <= 7)) &&
+             (listVal.size() < 3 || (listVal[2] is int && listVal[2] >= 1 && listVal[2] <= 7)) &&
+             (listVal.size() < 4 || (listVal[3] is int && listVal[3] >= 1 && listVal[3] <= 7)) &&
+             (listVal.size() < 5 || (listVal[4] is int && listVal[4] >= 1 && listVal[4] <= 7)) &&
+             (listVal.size() < 6 || (listVal[5] is int && listVal[5] >= 1 && listVal[5] <= 7)) &&
+             (listVal.size() < 7 || (listVal[6] is int && listVal[6] >= 1 && listVal[6] <= 7));
+    }
+
+    function isValidHolidayEntries(listVal) {
+      return listVal is list &&
+             listVal.size() <= 100 &&
+             (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 300)) &&
+             (listVal.size() < 2 || (listVal[listVal.size() - 1] is string && listVal[listVal.size() - 1].size() <= 300));
+    }
+
+    function isValidHolidaySettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             isValidHolidayWeeklyOffDays(data.weeklyOffDays) &&
+             isValidHolidayEntries(data.entries) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTeacherAlarm(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.category is string && data.category in ['BERANGKAT', 'ABSEN_MASUK', 'ABSEN_PULANG', 'LAINNYA'] &&
+             data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+             data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+             isValidHolidayWeeklyOffDays(data.activeDays) &&
+             data.enabled is bool &&
+             data.snoozeMinutes is int && data.snoozeMinutes >= 1 && data.snoozeMinutes <= 60 &&
+             data.soundUri is string && data.soundUri.size() <= 500 &&
+             data.soundTitle is string && data.soundTitle.size() <= 100 &&
+             data.skipHolidays is bool &&
+             data.vibrate is bool &&
+             data.notes is string && data.notes.size() <= 150 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 1. Students subcollection
+    match /users/{userId}/students/{studentId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(studentId);
+      allow create: if isOwner(userId) &&
+                       isValidId(studentId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'nis', 'className', 'orderIndex', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'nis', 'className', 'orderIndex', 'createdAt', 'updatedAt']) &&
+                       isValidStudent(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(studentId) &&
+                       isValidStudent(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nis', 'className', 'orderIndex', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(studentId);
+    }
+
+    // 2. Assessments subcollection
+    match /users/{userId}/assessments/{assessmentId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(assessmentId);
+      allow create: if isOwner(userId) &&
+                       isValidId(assessmentId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'scaleType', 'criteriaLabels', 'weight', 'kkm', 'className', 'orderIndex', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'description', 'category', 'scaleType', 'criteriaLabels', 'weight', 'kkm', 'className', 'orderIndex', 'createdAt', 'updatedAt']) &&
+                       isValidAssessment(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(assessmentId) &&
+                       isValidAssessment(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'scaleType', 'criteriaLabels', 'weight', 'kkm', 'className', 'orderIndex', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(assessmentId);
+    }
+
+    // 3. Grades subcollection
+    match /users/{userId}/grades/{gradeId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(gradeId);
+      allow create: if isOwner(userId) &&
+                       isValidId(gradeId) &&
+                       incoming().keys().hasAll(['userId', 'assessmentId', 'studentId', 'rawValue', 'normalizedScore', 'notes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'assessmentId', 'studentId', 'rawValue', 'normalizedScore', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidGrade(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(gradeId) &&
+                       isValidGrade(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().assessmentId == existing().assessmentId &&
+                       incoming().studentId == existing().studentId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['rawValue', 'normalizedScore', 'notes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(gradeId);
+    }
+
+    // 4. Teacher Journals subcollection
+    match /users/{userId}/journals/{journalId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(journalId);
+      allow create: if isOwner(userId) &&
+                       isValidId(journalId) &&
+                       incoming().keys().hasAll(['userId', 'dateMillis', 'className', 'lessonHour', 'material', 'activity', 'activityPhotos', 'notes', 'notesPhotos', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateMillis', 'className', 'lessonHour', 'material', 'activity', 'activityPhotos', 'notes', 'notesPhotos', 'createdAt', 'updatedAt']) &&
+                       isValidJournal(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(journalId) &&
+                       isValidJournal(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['dateMillis', 'className', 'lessonHour', 'material', 'activity', 'activityPhotos', 'notes', 'notesPhotos', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(journalId);
+    }
+
+    // 5. Attendance subcollection
+    match /users/{userId}/attendance/{attendanceId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(attendanceId);
+      allow create: if isOwner(userId) &&
+                       isValidId(attendanceId) &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'dateMillis', 'className', 'studentId', 'studentName', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateKey', 'dateMillis', 'className', 'studentId', 'studentName', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidAttendance(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(attendanceId) &&
+                       isValidAttendance(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().studentId == existing().studentId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['dateMillis', 'className', 'studentName', 'status', 'notes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(attendanceId);
+    }
+
+    // 6. Teaching Schedules subcollection
+    match /users/{userId}/schedules/{scheduleId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(scheduleId);
+      allow create: if isOwner(userId) &&
+                       isValidId(scheduleId) &&
+                       incoming().keys().hasAll(['userId', 'dayOfWeek', 'className', 'lessonHour', 'subject', 'reminderHour', 'reminderMinute', 'reminderEnabled', 'notes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dayOfWeek', 'className', 'lessonHour', 'startPeriod', 'endPeriod', 'subject', 'reminderHour', 'reminderMinute', 'reminderEnabled', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidSchedule(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(scheduleId) &&
+                       isValidSchedule(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['dayOfWeek', 'className', 'lessonHour', 'startPeriod', 'endPeriod', 'subject', 'reminderHour', 'reminderMinute', 'reminderEnabled', 'notes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(scheduleId);
+    }
+
+    // 7. Settings subcollection ('bell_schedule', 'general', and 'holidays')
+    match /users/{userId}/settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && settingId in ['bell_schedule', 'general', 'holidays'];
+      allow create: if isOwner(userId) && (
+        (settingId == 'bell_schedule' &&
+          incoming().keys().hasAll(['userId', 'maxPeriods', 'periodSlots', 'breakSlots', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'maxPeriods', 'periodSlots', 'breakSlots', 'dayOverrides', 'createdAt', 'updatedAt']) &&
+          isValidBellSchedule(incoming(), userId)) ||
+        (settingId == 'general' &&
+          incoming().keys().hasAll(['userId', 'schoolName', 'schoolIdentifier', 'schoolAddress', 'logoBase64', 'principalName', 'principalNip', 'teacherName', 'teacherNip', 'subjectTaught', 'classesTaught', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'schoolName', 'schoolIdentifier', 'schoolAddress', 'logoBase64', 'principalName', 'principalNip', 'teacherName', 'teacherNip', 'subjectTaught', 'classesTaught', 'subjectAssignments', 'academicYear', 'semester', 'createdAt', 'updatedAt']) &&
+          isValidGeneralSettings(incoming(), userId)) ||
+        (settingId == 'holidays' &&
+          incoming().keys().hasAll(['userId', 'weeklyOffDays', 'entries', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'weeklyOffDays', 'entries', 'createdAt', 'updatedAt']) &&
+          isValidHolidaySettings(incoming(), userId))
+      );
+      allow update: if isOwner(userId) && (
+        (settingId == 'bell_schedule' &&
+          isValidBellSchedule(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['maxPeriods', 'periodSlots', 'breakSlots', 'dayOverrides', 'updatedAt'])) ||
+        (settingId == 'general' &&
+          isValidGeneralSettings(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['schoolName', 'schoolIdentifier', 'schoolAddress', 'logoBase64', 'principalName', 'principalNip', 'teacherName', 'teacherNip', 'subjectTaught', 'classesTaught', 'subjectAssignments', 'academicYear', 'semester', 'updatedAt'])) ||
+        (settingId == 'holidays' &&
+          isValidHolidaySettings(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['weeklyOffDays', 'entries', 'updatedAt']))
+      );
+      allow delete: if isOwner(userId) && settingId in ['bell_schedule', 'general', 'holidays'];
+    }
+
+    // 8. Teacher Alarms subcollection
+    match /users/{userId}/alarms/{alarmId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(alarmId);
+      allow create: if isOwner(userId) &&
+                       isValidId(alarmId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'hour', 'minute', 'activeDays', 'enabled', 'snoozeMinutes', 'soundUri', 'soundTitle', 'skipHolidays', 'vibrate', 'notes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'category', 'hour', 'minute', 'activeDays', 'enabled', 'snoozeMinutes', 'soundUri', 'soundTitle', 'skipHolidays', 'vibrate', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidTeacherAlarm(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(alarmId) &&
+                       isValidTeacherAlarm(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'hour', 'minute', 'activeDays', 'enabled', 'snoozeMinutes', 'soundUri', 'soundTitle', 'skipHolidays', 'vibrate', 'notes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(alarmId);
+    }
+  }
+}
